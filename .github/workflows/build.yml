@@ -12,8 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar codigo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Configurar Java 8
         uses: actions/setup-java@v4
@@ -21,13 +20,17 @@ jobs:
           distribution: temurin
           java-version: '8'
 
+      - name: Baixar Gradle
+        run: |
+          curl -L https://services.gradle.org/distributions/gradle-2.14.1-bin.zip -o gradle.zip
+          unzip -q gradle.zip
+
       - name: Compilar LixClient
         run: |
-          chmod +x gradlew
-          ./gradlew setupDecompWorkspace build --no-daemon
+          gradle-2.14.1/bin/gradle setupDecompWorkspace build --no-daemon
 
-      - name: Salvar arquivo JAR
+      - name: Salvar JAR
         uses: actions/upload-artifact@v4
         with:
-          name: LixClient-1.8.9
+          name: LixClient
           path: build/libs/*.jar

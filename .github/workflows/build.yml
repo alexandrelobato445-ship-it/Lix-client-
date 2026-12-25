@@ -1,0 +1,33 @@
+
+name: Build LixClient
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Compilar LixClient
+        run: |
+          chmod +x gradlew
+          ./gradlew setupDecompWorkspace build --no-daemon
+
+      - name: Salvar arquivo JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LixClient-1.8.9
+          path: build/libs/*.jar

@@ -1,98 +1,70 @@
 
 package br.com.lixclient;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.settings.KeyBinding;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.InputEvent;
-import net.minecraftforge.common.MinecraftForge;
-import org.lwjgl.input.Keyboard;
 
-@Mod(
-    modid = "lixclient",
-    name = "LixClient",
-    version = "1.0",
-    acceptedMinecraftVersions = "[1.8.9]"
-)
-public class LixClient {
+public class HudRenderer {
 
-    private static KeyBinding openMenu;
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private final Deque<Long> clicks = new ArrayDeque<Long>();
 
-    @Mod.EventHandler
-    public void init(FMLInitializationEvent event) {
-
-        ModuleManager.registerModules();
-
-        openMenu = new KeyBinding(
-            "Abrir LixClient",
-            Keyboard.KEY_RSHIFT,
-            "LixClient"
-        );
-
-        net.minecraftforge.fml.client.registry.ClientRegistry
-            .registerKeyBinding(openMenu);
-
-        MinecraftForge.EVENT_BUS.register(this);
-
-        System.out.println("LixClient iniciado!");
+    @SubscribeEvent
+    public void onMouse(MouseEvent event) {
+        if (event.button >= 0 && event.buttonstate) {
+            long now = System.currentTimeMillis();
+            clicks.addLast(now);
+        }
     }
 
     @SubscribeEvent
-    public void onKey(InputEvent.KeyInputEvent event) {
-        if (openMenu.isPressed()) {
-            Minecraft.getMinecraft()
-                .displayGuiScreen(new ClientClickGui());
+    public void onRender(RenderGameOverlayEvent.Post event) {
+
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL)
+            return;
+
+        if (mc.thePlayer == null || mc.theWorld == null)
+            return;
+
+        long now = System.currentTimeMillis();
+
+        while (!clicks.isEmpty() &&
+               now - clicks.peekFirst() > 1000) {
+            clicks.removeFirst();
         }
-    }
-}
 
-package br.com.lixclient;
+        int cps = clicks.size();
+        int fps = Minecraft.getDebugFPS();
+        int ping = 0;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.settings.KeyBinding;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.InputEvent;
-import net.minecraftforge.common.MinecraftForge;
-import org.lwjgl.input.Keyboard;
+        NetworkPlayerInfo info =
+            mc.getNetHandler().getPlayerInfo(
+                mc.thePlayer.getUniqueID()
+            );
 
-@Mod(
-    modid = "lixclient",
-    name = "LixClient",
-    version = "1.0",
-    acceptedMinecraftVersions = "[1.8.9]"
-)
-public class LixClient {
+        if (info != null) {
+            ping = info.getResponseTime();
+        }
 
-    private static KeyBinding openMenu;
-
-    @Mod.EventHandler
-    public void init(FMLInitializationEvent event) {
-
-        ModuleManager.registerModules();
-
-        openMenu = new KeyBinding(
-            "Abrir LixClient",
-            Keyboard.KEY_RSHIFT,
-            "LixClient"
+        mc.fontRendererObj.drawStringWithShadow(
+            "LixClient | CPS: " + cps,
+            5, 5, 0xFFFFFFFF
         );
 
-        net.minecraftforge.fml.client.registry.ClientRegistry
-            .registerKeyBinding(openMenu);
+        mc.fontRendererObj.drawStringWithShadow(
+            "FPS: " + fps,
+            5, 17, 0xFF55FFFF
+        );
 
-        MinecraftForge.EVENT_BUS.register(this);
-
-        System.out.println("LixClient iniciado!");
-    }
-
-    @SubscribeEvent
-    public void onKey(InputEvent.KeyInputEvent event) {
-        if (openMenu.isPressed()) {
-            Minecraft.getMinecraft()
-                .displayGuiScreen(new ClientClickGui());
-        }
+        mc.fontRendererObj.drawStringWithShadow(
+            "Ping: " + ping + " ms",
+            5, 29, 0xFF55FF55
+        );
     }
 }

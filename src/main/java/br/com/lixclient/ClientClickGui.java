@@ -16,7 +16,7 @@ public class HudRenderer {
     private final Deque<Long> clicks = new ArrayDeque<Long>();
 
     @SubscribeEvent
-    public void onMouse(MouseEvent event) {
+    public void onMouse(MouseEvent event) {MinecraftForge.EVENT_BUS.register(new HudRenderer());
         if (event.button >= 0 && event.buttonstate) {
             long now = System.currentTimeMillis();
             clicks.addLast(now);
@@ -67,4 +67,4 @@ public class HudRenderer {
             5, 29, 0xFF55FF55
         );
     }
-}
+}MinecraftForge.EVENT_BUS.register(this);MinecraftForge.EVENT_BUS.register(new HudRenderer());
